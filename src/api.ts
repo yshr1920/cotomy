@@ -299,19 +299,40 @@ export class CotomyViewRenderer {
         if (!this.initialized) {
             this.renderer("mail", (element, value) => {
                 if (value) {
-                    new CotomyElement(/* html */`<a href="mailto:${value}">${value}</a>`).appendTo(element);
+                    new CotomyElement({ tagname: "a", text: String(value) })
+                        .attribute("href", `mailto:${value}`).appendTo(element);
                 }
             });
 
             this.renderer("tel", (element, value) => {
                 if (value) {
-                    new CotomyElement(/* html */`<a href="tel:${value}">${value}</a>`).appendTo(element);
+                    new CotomyElement({ tagname: "a", text: String(value) })
+                        .attribute("href", `tel:${value}`).appendTo(element);
                 }
             });
             
             this.renderer("url", (element, value) => {
                 if (value) {
-                    new CotomyElement(/* html */`<a href="${value}" target="_blank">${value}</a>`).appendTo(element);
+                    const text = String(value);
+                    let url: URL;
+                    try {
+                        // DOMParser-created elements belong to an inert document until attached.
+                        const ownerDocument = element.element.ownerDocument;
+                        const baseURI = ownerDocument.defaultView ? ownerDocument.baseURI : document.baseURI;
+                        url = new URL(text, baseURI);
+                    } catch {
+                        element.text = text;
+                        return;
+                    }
+                    if (url.protocol !== "http:" && url.protocol !== "https:") {
+                        element.text = text;
+                        return;
+                    }
+                    new CotomyElement({ tagname: "a", text })
+                        .attribute("href", url.href)
+                        .attribute("target", "_blank")
+                        .attribute("rel", "noopener noreferrer")
+                        .appendTo(element);
                 }
             });
 
@@ -380,7 +401,7 @@ export class CotomyViewRenderer {
         let renderers: { [key: string]: (element: CotomyElement, value: any) => void } | undefined;
         this.element.find(`[data-cotomy-bind="${propertyName}" i]`).forEach(element => {
             if (CotomyDebugSettings.isEnabled(CotomyDebugFeature.Bind)) {
-                console.debug(`Binding data to element [data-cotomy-bind="${propertyName}"]:`, value);
+                console.debug("Binding data to element.");
             }
             const type = element.attribute("data-cotomy-bindtype")?.trim().toLowerCase();
             if (type) {
@@ -524,7 +545,7 @@ export class CotomyApi {
 
     private async requestAsync<T extends CotomyApiResponse = CotomyApiResponse>(method: string, path: string, body?: globalThis.FormData | Record<string, string> | any, signal?: AbortSignal, responseType?: new (response?: Response | null) => T): Promise<T> {
         if (CotomyDebugSettings.isEnabled(CotomyDebugFeature.Api)) {
-            console.debug(`API request: ${method} ${path}`, { body, headers: this.headers });
+            console.debug("API request:", method);
         }
 
         //#region Content-Type毎のbody変換処理
@@ -593,7 +614,7 @@ export class CotomyApi {
         }));
 
         if (CotomyDebugSettings.isEnabled(CotomyDebugFeature.Api)) {
-            console.debug(`response body: ${response.status} ${response.statusText}`, await response.textAsync());
+            console.debug("API response status:", response.status);
         }
 
         // 400番台と500番台のエラーハンドリング
@@ -601,7 +622,7 @@ export class CotomyApi {
             const errorBody = await response.textAsync().catch(() => 'No response body available');
             const errorMessage = response.statusText || ResponseMessages.getMessage(response.status) || `Unexpected error: ${response.status}`;
             if (CotomyDebugSettings.isEnabled(CotomyDebugFeature.Api)) {
-                console.error(`API request failed: ${errorMessage}`, response, errorBody);
+                console.error("API request failed:", response.status);
             }
             switch (response.status) {
                 case StatusCodes.BAD_REQUEST:
@@ -650,7 +671,7 @@ export class CotomyApi {
         }
         const fullUrl = queryString ? `${path}?${queryString}` : path;
         if (CotomyDebugSettings.isEnabled(CotomyDebugFeature.Api)) {
-            console.debug(`GET request to: ${fullUrl}`);
+            console.debug("GET request.");
         }
         return this.requestAsync(Methods.GET, fullUrl);
     }

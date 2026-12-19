@@ -159,7 +159,7 @@ export class CotomyApiForm extends CotomyForm {
     protected triggerApiFailedEvent(response: CotomyApiResponse): void {
         this.trigger("cotomy:apifailed", new CotomyApiFailedEvent(response));
         if (CotomyDebugSettings.isEnabled(CotomyDebugFeature.Api)) {
-            console.error("API request failed:", response);
+            console.error("API request failed:", response.status);
         }
     }
 
@@ -173,7 +173,7 @@ export class CotomyApiForm extends CotomyForm {
     protected triggerSubmitFailedEvent(response: CotomyApiResponse): void {
         this.trigger("cotomy:submitfailed", new CotomyApiFailedEvent(response, "cotomy:submitfailed"));
         if (CotomyDebugSettings.isEnabled(CotomyDebugFeature.Api)) {
-            console.error("Submit failed:", response);
+            console.error("Submit failed:", response.status);
         }
     }
 
@@ -196,7 +196,7 @@ export class CotomyApiForm extends CotomyForm {
         });
 
         if (CotomyDebugSettings.isEnabled(CotomyDebugFeature.FormData)) {
-            console.debug("FormData:", Array.from(formData.entries()));
+            console.debug("FormData created.");
         }
 
         return formData;
@@ -418,7 +418,7 @@ export class CotomyEntityFillApiForm extends CotomyEntityApiForm {
                 textarea[name="${pname}" i]:not([data-cotomy-fill="false"]), 
                 select[name="${pname}" i]:not([data-cotomy-fill="false"]):not([multiple])`).forEach(input => {
             if (CotomyDebugSettings.isEnabled(CotomyDebugFeature.Fill)) {
-                console.debug(`Filling input[name="${pname}"] with value:`, value);
+                console.debug("Filling input.");
             }
             const type = input.attribute("type")?.toLowerCase();
             if (type && this._fillers[type]) {
