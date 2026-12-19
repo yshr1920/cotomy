@@ -379,6 +379,8 @@ Include the minified build like so:
 </script>
 ```
 
+Building from source requires Node.js 22.12.0 or later (TypeScript 7.1 and ts-loader 10).
+
 Run the build to refresh every target bundle:
 
 ```bash
