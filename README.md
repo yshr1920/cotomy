@@ -268,7 +268,8 @@ The Form layer builds on `CotomyElement` for common form flows.
 
 `CotomyViewRenderer` includes a few built-in helpers for `[data-cotomy-bindtype]`:
 
-- `mail`, `tel`, `url` — Wrap the value in a corresponding anchor tag.
+- `mail`, `tel` — Wrap the text value in a corresponding anchor tag.
+- `url` — Links HTTP/HTTPS URLs (including relative URLs); other schemes and malformed URLs are displayed as text.
 - `number` — Uses `Intl.NumberFormat` with `data-cotomy-locale`/`data-cotomy-currency` inheritance.
   - `data-cotomy-fraction-digits="2"` — Forces fixed fraction digits (sets both `minimumFractionDigits` and `maximumFractionDigits`). Works with or without `data-cotomy-currency` (e.g. `0` → `0.00`).
 - `utc` — Treats the value as UTC (or appends `Z` when missing) and formats with `data-cotomy-format` (default `YYYY/MM/DD HH:mm`). By default it renders in local time; set `data-cotomy-timezone` (element or ancestor) to render in a specific IANA timezone.
@@ -402,3 +403,40 @@ This project is licensed under the [MIT License](LICENSE).
 
 You can reach out to me at: [yshr1920@gmail.com](mailto:yshr1920@gmail.com)  
 GitHub repository: [https://github.com/yshr1920/cotomy](https://github.com/yshr1920/cotomy)
+
+## Security and debug logging
+
+Ordinary view bindings and the built-in `mail`, `tel`, and `url` renderers treat
+values as text, not HTML. The `url` renderer resolves URLs against the document
+base URL and only creates links for HTTP and HTTPS. Relative URLs are supported.
+Malformed URLs and other schemes (including `javascript:`, `data:`, `mailto:`,
+and custom schemes) are displayed as text. Use the dedicated `mail` and `tel`
+renderers for email addresses and phone numbers. Links opened in a new tab use
+`rel="noopener noreferrer"`.
+
+The HTML constructor inputs (`new CotomyElement(html)` and `{ html }`) and the
+`.html` setter intentionally parse HTML and do not sanitize it. Only pass trusted
+HTML or HTML sanitized with a maintained HTML sanitizer. Use `{ tagname: "span",
+text: value }` or `.text = value` for untrusted strings. Attribute assignment
+prevents HTML attribute injection, but custom renderers must also validate URL
+schemes before setting URL attributes. `encodeHtml()` is not a URL validator.
+
+Debugging is disabled when no debug settings are stored. Settings persist in
+`localStorage` for the current origin, including in production; there is no
+automatic production-environment detection. Standard logs report operations and
+HTTP status codes without request URLs, headers, bodies, response text, bound
+values, form contents, HTML, or CSS. Response and exception objects still contain
+their original data for application error handling; avoid logging those objects
+directly when they may contain secrets.
+
+An explicit per-feature `disable(feature)` overrides `enableAll()`.
+`clear(feature)` removes that override and restores inheritance from the global
+setting. `disableAll()` disables the global setting; explicitly enabled features
+remain enabled. To turn off every built-in debug feature:
+
+```ts
+CotomyDebugSettings.disableAll();
+for (const feature of Object.values(CotomyDebugFeature)) {
+    CotomyDebugSettings.disable(feature);
+}
+```

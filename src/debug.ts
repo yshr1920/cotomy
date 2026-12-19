@@ -17,7 +17,7 @@ export class CotomyDebugSettings {
         const global = localStorage.getItem(this.PREFIX);
         if (key) {
             const specific = localStorage.getItem(`${this.PREFIX}:${String(key)}`);
-            return specific === "true" || global === "true";
+            return specific === "false" ? false : specific === "true" || global === "true";
         }
         return global === "true";
     }

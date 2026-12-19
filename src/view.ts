@@ -318,13 +318,13 @@ export class CotomyElement implements IEventTarget {
             }
             if (CotomyDebugSettings.isEnabled(CotomyDebugFeature.Html)) {
                 if ("html" in element) {
-                    console.debug(`CotomyElement {html: "${element.html}" } is created`);
+                    console.debug("CotomyElement created from HTML.");
                 }
                 if ("tagname" in element) {
-                    console.debug(`CotomyElement {tagname: "${element.tagname}", text: "${element.text ?? ""}"} is created`);
+                    console.debug("CotomyElement created from tagname.");
                 }
                 if (element.css) {
-                    console.debug(`CotomyElement {css: "${element.css}" } is applied`);
+                    console.debug("CotomyElement CSS applied.");
                 }
             }
         }
